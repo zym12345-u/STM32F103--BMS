@@ -316,4 +316,5 @@ void BmsSoc_Task(void)
     BmsSoc_UpdateTempCap();
     BmsSoc_UpdateOcv();
     BmsSoc_UpdateCoulomb();
+    g_bmsData.dataReady = 1U;       /* 首次采样+OCV 完成后才允许 FUN=02 应答 */
 }

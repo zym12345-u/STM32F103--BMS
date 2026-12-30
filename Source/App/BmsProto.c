@@ -31,6 +31,7 @@
 #define BMS_PROTO_REGS_DATA_LEN     12U
 #define BMS_PROTO_FULL_CELLS        15U     /* FUN=02 固定带 15 个单体槽位 */
 #define BMS_PROTO_RX_TIMEOUT_MS     50UL    /* 半帧超时丢弃 */
+#define BMS_PROTO_TEMP_INVALID_C10  (-450)  /* TS1 未接时发 -45.0℃，超出 F4 有效范围 -40~125℃ */
 
 /* FUN=04 子命令 */
 #define BMS_CMD_DSG_ON              0x01U
@@ -123,10 +124,16 @@ static void BmsProto_SendFull(void)
     /* [30..31] 总压 mV */
     data[30] = (uint8_t)(g_bmsData.packMv >> 8);
     data[31] = (uint8_t)(g_bmsData.packMv & 0xFFU);
-    /* [32..37] TS1~TS3，0.1℃，bit15 符号位+幅值 */
+    /* [32..37] TS1~TS3，0.1℃，bit15 符号位+幅值；TS1 未接时发无效哨兵 */
     for (i = 0U; i < BMS_TEMP_MAX; i++)
     {
-        tempEnc = BmsProto_EncodeTemp(g_bmsData.tempC10[i]);
+        int16_t tempT10 = g_bmsData.tempC10[i];
+
+        if ((i == 0U) && (g_bmsData.tempValid == 0U))
+        {
+            tempT10 = BMS_PROTO_TEMP_INVALID_C10;
+        }
+        tempEnc = BmsProto_EncodeTemp(tempT10);
         data[32U + (i * 2U)] = (uint8_t)(tempEnc >> 8);
         data[33U + (i * 2U)] = (uint8_t)(tempEnc & 0xFFU);
     }
@@ -213,7 +220,10 @@ static void BmsProto_ProcessFrame(void)
         BmsProto_SendGain();
         break;
     case BMS_PROTO_FUN_FULL:
-        BmsProto_SendFull();
+        if (g_bmsData.dataReady != 0U)
+        {
+            BmsProto_SendFull();
+        }
         break;
     case BMS_PROTO_FUN_REGS:
         BmsProto_SendRegs();

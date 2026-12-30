@@ -16,6 +16,7 @@
 #define BMS_ADC_OFFSET_TEMP_LSB     382UL   /* 温度 LSB（厂家宏 TMEPVOLTLSB） */
 #define BMS_ADC_CC_LSB              844UL   /* 电流 LSB（厂家宏 CRUUVOLTLSB） */
 #define BMS_TEMP_TABLE_SIZE         31U
+#define BMS_TS_OPEN_MV              3100U   /* TS1 高于 NTC 表冷端上限（2890mV）且接近上拉 3.3V，判未接 */
 
 /*
  * NTC 温度表：下标 k 对应温度 -20.0℃ + 4.0℃*k，值是该温度下 TS1 的 mV
@@ -149,6 +150,12 @@ static void BmsSample_Decode(const uint8_t raw[BQ76920_MEAS_BLOCK_LEN])
                 | (uint16_t)raw[33U + (ia * 2U)]);
         tsMv = (uint16_t)(((uint32_t)rawTs * BMS_ADC_OFFSET_TEMP_LSB) / 1000UL);
         g_bmsData.tempC10[ia] = BmsSample_TempC10(tsMv);
+        if (ia == 0U)
+        {
+            /* TS1 接近上拉电压说明 NTC 没接：内部温度仍按原表算（保持 SOC 逻辑不变），
+             * 只在 485 协议里用 -45.0℃ 哨兵告诉 F4 温度无效 */
+            g_bmsData.tempValid = (tsMv >= BMS_TS_OPEN_MV) ? 0U : 1U;
+        }
     }
 
     tempNum = g_bmsConfig.tempNum;

@@ -21,6 +21,7 @@
 /* BMS 运行时数据（全局单实例 g_bmsData） */
 typedef struct BmsData {
     uint8_t  initReady;                 /* 1=BQ 初始化成功，0=未就绪 */
+    uint8_t  dataReady;                 /* 1=已完成首次采样与 OCV，FUN=02 才应答 */
     uint8_t  cellCount;                 /* 有效串联节数，来自配置 */
     uint16_t cellMv[BMS_CELL_MAX];      /* 单体电压 mV，未用通道为 0 */
     uint16_t cellMaxMv;                 /* 有效串最高单体 mV */
@@ -30,6 +31,7 @@ typedef struct BmsData {
     int16_t  tempC10[BMS_TEMP_MAX];     /* 温度 0.1℃，有符号；含厂家 0.9 校准 */
     int16_t  tempMaxC10;                /* 有效温度点最高值 0.1℃ */
     int16_t  tempMinC10;                /* 有效温度点最低值 0.1℃ */
+    uint8_t  tempValid;                 /* 1=TS1 接线正常；0=TS1 开路/未接，协议发 -45.0℃ 哨兵 */
     int16_t  currentCs;                 /* 电流 0.01A：正=充电，负=放电 */
     uint16_t socPermille;               /* SOC 0~1000 = 0.0~100.0% */
     uint32_t balanceMask;               /* 均衡位图，bit0=第 1 串（逻辑串号） */

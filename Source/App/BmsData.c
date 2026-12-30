@@ -20,6 +20,7 @@ void BmsData_Init(void)
     uint8_t i;
 
     g_bmsData.initReady = 0U;
+    g_bmsData.dataReady = 0U;
     g_bmsData.cellCount = g_bmsConfig.cellCount;
     for (i = 0U; i < BMS_CELL_MAX; i++)
     {
